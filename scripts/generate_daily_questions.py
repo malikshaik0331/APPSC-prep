@@ -11,8 +11,7 @@ from datetime import datetime, timedelta, timezone
 GEMINI_API_KEY = os.environ["GEMINI_API_KEY"].strip()
 SUPABASE_URL = os.environ["SUPABASE_URL"].strip().rstrip("/")
 SUPABASE_KEY = os.environ["SUPABASE_KEY"].strip()
-TARGET_SUBJECT = os.environ.get("TARGET_SUBJECT", "Ancient Indian History").strip()
-TARGET_UNIT = os.environ.get("TARGET_UNIT", "Auto (Next Uncovered Unit)").strip()
+SUBJECT_TOPIC = os.environ.get("SUBJECT_TOPIC", "Ancient Indian History :: Indus Valley Civilization & Vedic Age").strip()
 CUSTOM_TOPIC = os.environ.get("CUSTOM_TOPIC", "").strip()
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -425,29 +424,20 @@ def insert_into_supabase(questions: list[dict]) -> None:
 
 def main() -> None:
     now_ist = datetime.now(IST)
-    subject = TARGET_SUBJECT if TARGET_SUBJECT in SUBJECT_BATCH_TOPICS else "Ancient Indian History"
-    units = SUBJECT_BATCH_TOPICS[subject]
+    if "::" in SUBJECT_TOPIC:
+        subject, chosen_topic = [p.strip() for p in SUBJECT_TOPIC.split("::", 1)]
+    else:
+        subject, chosen_topic = "Ancient Indian History", SUBJECT_TOPIC
+    if subject not in SUBJECT_BATCH_TOPICS:
+        subject = "Ancient Indian History"
 
     existing_rows = fetch_existing_questions(subject)
     existing_texts = [r["question_text"] for r in existing_rows if r.get("question_text")]
     seen_normalized = [normalize_text(t) for t in existing_texts]
     forbidden_snippets = list(existing_texts)
 
-    if CUSTOM_TOPIC:
-        unit_label = "Custom Topic"
-        focus_scope = CUSTOM_TOPIC
-    elif TARGET_UNIT.startswith("Unit "):
-        unit_idx = int(TARGET_UNIT.split()[1]) - 1
-        unit_idx = max(0, min(unit_idx, len(units) - 1))
-        unit_label = f"Unit {unit_idx + 1}"
-        focus_scope = units[unit_idx]
-    elif TARGET_UNIT == "All Units (Mixed 25 Qs)":
-        unit_label = "All Units"
-        focus_scope = " | ".join(units)
-    else:
-        u_num, u_text = pick_next_uncovered_unit(units, existing_rows)
-        unit_label = f"Unit {u_num}"
-        focus_scope = u_text
+    unit_label = chosen_topic[:80]
+    focus_scope = f"{chosen_topic} (Focus specifically on: {CUSTOM_TOPIC})" if CUSTOM_TOPIC else chosen_topic
 
     # Generate 25 questions in 2 resilient batches (13 + 12)
     batch_sizes = [13, 12]
