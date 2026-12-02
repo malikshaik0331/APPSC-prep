@@ -1,32 +1,50 @@
-name: Daily APPSC Group 2 Question Generator
+name: APPSC Group 2 Question Generator (25 Qs Manual)
 
 on:
-  schedule:
-        # Runs daily at 22:47 UTC = 4:17 AM IST
-    - cron: '47 22 * * *'
   workflow_dispatch:
     inputs:
       subject:
-        description: 'Auto (Follow Calendar & Dec 16-31 Prelims Plan) OR pick an individual subject'
+        description: 'Pick the Subject (Notification No. 37/2026)'
         required: true
-        default: 'Auto (Calendar Schedule)'
+        default: 'Ancient Indian History'
         type: choice
         options:
-          - 'Auto (Calendar Schedule)'
-          - 'Prelims Full-Length Mock'
           - 'Ancient Indian History'
           - 'Medieval Indian History (Basic)'
           - 'Modern Indian History'
           - 'Indian Geography'
           - 'AP Geography'
           - 'Indian Society'
-          - 'Current Affairs (Aug-Dec 2026)'
+          - 'Prelims Full-Length Mock'
           - 'AP History'
           - 'Polity'
           - 'Indian Economy'
           - 'AP Economy'
           - 'Science and Technology'
           - 'Environment and Ecology'
+      topic_unit:
+        description: 'Pick Syllabus Unit (Auto picks the next uncovered unit 1 -> 10)'
+        required: true
+        default: 'Auto (Next Uncovered Unit)'
+        type: choice
+        options:
+          - 'Auto (Next Uncovered Unit)'
+          - 'Unit 1'
+          - 'Unit 2'
+          - 'Unit 3'
+          - 'Unit 4'
+          - 'Unit 5'
+          - 'Unit 6'
+          - 'Unit 7'
+          - 'Unit 8'
+          - 'Unit 9'
+          - 'Unit 10'
+          - 'All Units (Mixed 25 Qs)'
+      custom_topic:
+        description: 'Optional: specific sub-topic inside this subject (leave blank to use Syllabus Unit)'
+        required: false
+        default: ''
+        type: string
 
 jobs:
   generate:
@@ -40,10 +58,12 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Generate and upload 100 APPSC questions to Supabase
+      - name: Generate and upload 25 APPSC questions to Supabase
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-          TARGET_SUBJECT: ${{ github.event.inputs.subject || 'Auto (Calendar Schedule)' }}
+          TARGET_SUBJECT: ${{ github.event.inputs.subject }}
+          TARGET_UNIT: ${{ github.event.inputs.topic_unit }}
+          CUSTOM_TOPIC: ${{ github.event.inputs.custom_topic }}
         run: python3 scripts/generate_daily_questions.py
