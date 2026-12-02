@@ -21,6 +21,33 @@
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
 
+  <!-- Auth Modal (Sign In / Sign Up) -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl border border-slate-200 max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="auth-modal-title" class="text-base font-bold text-slate-900">Sign In to Your Account</h3>
+        <button id="close-auth-modal-btn" class="text-xs font-semibold text-slate-500 hover:text-slate-800">Close</button>
+      </div>
+      <p class="text-xs text-slate-500">Each user gets private test history, error logs, and analytics while sharing the same question bank.</p>
+      <form id="auth-form" class="space-y-3">
+        <div>
+          <label for="auth-email" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Email</label>
+          <input id="auth-email" type="email" required placeholder="you@example.com" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="auth-password" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password</label>
+          <input id="auth-password" type="password" required minlength="6" placeholder="Minimum 6 characters" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <button id="auth-submit-btn" type="submit" class="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">Sign In</button>
+      </form>
+      <div class="text-center pt-1">
+        <button id="toggle-auth-mode-btn" type="button" class="text-xs font-semibold text-indigo-600 hover:underline">
+          New user? Create an account
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Submit Confirmation Modal -->
   <div id="submit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-xl border border-slate-200 max-w-sm w-full p-5 shadow-xl space-y-4">
@@ -74,13 +101,21 @@
         </div>
       </div>
 
-      <nav class="flex flex-wrap items-center gap-1.5" aria-label="Primary Navigation">
-        <button data-tab="quiz" class="nav-btn tab-active px-3 py-1.5 rounded-lg text-sm font-medium transition">Mock Quiz</button>
-        <button data-tab="errors" class="nav-btn tab-inactive px-3 py-1.5 rounded-lg text-sm font-medium transition">Error Log <span id="error-badge" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-rose-100 text-rose-700 font-semibold">0</span></button>
-        <button data-tab="analytics" class="nav-btn tab-inactive px-3 py-1.5 rounded-lg text-sm font-medium transition">Analytics</button>
-        <button data-tab="bank" class="nav-btn tab-inactive px-3 py-1.5 rounded-lg text-sm font-medium transition">Question Bank</button>
-        <button data-tab="settings" class="nav-btn tab-inactive px-3 py-1.5 rounded-lg text-sm font-medium transition">Cloud Settings</button>
-      </nav>
+      <div class="flex flex-wrap items-center gap-2">
+        <nav class="flex flex-wrap items-center gap-1" aria-label="Primary Navigation">
+          <button data-tab="quiz" class="nav-btn tab-active px-3 py-1.5 rounded-lg text-sm font-medium transition">Mock Quiz</button>
+          <button data-tab="errors" class="nav-btn tab-inactive px-3 py-1.5 rounded-lg text-sm font-medium transition">Error Log <span id="error-badge" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-rose-100 text-rose-700 font-semibold">0</span></button>
+          <button data-tab="analytics" class="nav-btn tab-inactive px-3 py-1.5 rounded-lg text-sm font-medium transition">Analytics</button>
+          <button data-tab="bank" class="nav-btn tab-inactive px-3 py-1.5 rounded-lg text-sm font-medium transition">Question Bank</button>
+          <button data-tab="settings" class="nav-btn tab-inactive px-3 py-1.5 rounded-lg text-sm font-medium transition">Cloud Settings</button>
+        </nav>
+
+        <div class="flex items-center gap-2 pl-2 border-l border-slate-200">
+          <span id="user-email-badge" class="hidden text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg"></span>
+          <button id="open-auth-btn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Sign In</button>
+          <button id="sign-out-btn" class="hidden px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">Sign Out</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -89,7 +124,6 @@
 
     <!-- TAB 1: MOCK QUIZ -->
     <section id="tab-quiz" class="tab-panel space-y-6">
-      <!-- Quiz Setup Card -->
       <div id="quiz-setup" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
           <div>
@@ -330,9 +364,35 @@
     <section id="tab-bank" class="tab-panel hidden space-y-5">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
-          <h3 class="text-base font-bold text-slate-900">Bulk Import from CSV</h3>
-          <p class="text-sm text-slate-500">Upload a CSV matching <code class="px-1.5 py-0.5 bg-slate-100 rounded text-xs">appsc_questions_template.csv</code>. If Cloud Sync is enabled, imported questions are pushed to Supabase automatically.</p>
-          <input id="csv-file-input" type="file" accept=".csv" class="block w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+          <h3 class="text-base font-bold text-slate-900">Upload Question Paper (PDF / CSV / TXT)</h3>
+          <p class="text-sm text-slate-500">Upload a <strong>.pdf</strong> question paper (with answer key), a <strong>.csv</strong> file, or a <strong>.txt</strong> paper. If Cloud Sync is enabled, imported questions are pushed to Supabase automatically.</p>
+          <input id="csv-file-input" type="file" accept=".csv,.pdf,.txt" class="block w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+          <div id="paper-preview-box" class="hidden rounded-lg border border-indigo-200 bg-indigo-50/50 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span id="paper-preview-summary" class="text-xs font-bold text-indigo-900"></span>
+              <button id="paper-cancel-btn" type="button" class="text-xs text-slate-500 hover:text-slate-800">Cancel</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select id="paper-subject-select" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
+                <option value="Ancient Indian History">Ancient Indian History</option>
+                <option value="Medieval Indian History (Basic)">Medieval Indian History (Basic)</option>
+                <option value="Modern Indian History">Modern Indian History</option>
+                <option value="Indian Geography">Indian Geography</option>
+                <option value="AP Geography">AP Geography</option>
+                <option value="Indian Society">Indian Society</option>
+                <option value="AP History">AP History</option>
+                <option value="Polity">Polity</option>
+                <option value="Indian Economy">Indian Economy</option>
+                <option value="AP Economy">AP Economy</option>
+                <option value="Science and Technology">Science and Technology</option>
+                <option value="Environment and Ecology">Environment and Ecology</option>
+                <option value="Current Affairs">Current Affairs</option>
+                <option value="Mental Ability">Mental Ability</option>
+              </select>
+              <input id="paper-source-input" type="text" placeholder="Source / Paper Name" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+            </div>
+            <button id="paper-confirm-btn" type="button" class="w-full px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Save Parsed Questions to Question Bank &amp; Cloud</button>
+          </div>
         </div>
 
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
@@ -383,7 +443,7 @@
       <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4 max-w-2xl">
         <div>
           <h2 class="text-lg font-bold text-slate-900">Supabase Cloud Sync Settings</h2>
-          <p class="text-sm text-slate-500 mt-1">Run <code class="px-1.5 py-0.5 bg-slate-100 rounded text-xs">supabase_schema.sql</code> in your Supabase SQL Editor, then paste your Project URL and public <code class="px-1.5 py-0.5 bg-slate-100 rounded text-xs">anon</code> key below.</p>
+          <p class="text-sm text-slate-500 mt-1">Run <code class="px-1.5 py-0.5 bg-slate-100 rounded text-xs">supabase_multiuser_upgrade.sql</code> in Supabase to enable separate per-user accounts, then connect below.</p>
         </div>
 
         <div class="space-y-3">
@@ -491,7 +551,8 @@
       errorLogs: [],
       attemptedIds: [],
       attemptReviews: {},
-      supabase: { url: '', key: '' }
+      supabase: { url: '', key: '' },
+      auth: { accessToken: '', refreshToken: '', email: '', userId: '' }
     };
 
     let activeQuiz = {
@@ -507,6 +568,7 @@
     };
 
     let activeAttemptModal = { attempt: null, filter: 'ALL' };
+    let authMode = 'signin';
 
     function saveLocal() {
       try {
@@ -523,6 +585,7 @@
             state = { ...state, ...parsed };
             if (!Array.isArray(state.attemptedIds)) state.attemptedIds = [];
             if (!state.attemptReviews || typeof state.attemptReviews !== 'object') state.attemptReviews = {};
+            if (!state.auth || typeof state.auth !== 'object') state.auth = { accessToken: '', refreshToken: '', email: '', userId: '' };
           }
         }
       } catch (e) {}
@@ -605,23 +668,89 @@
       }).join('');
     }
 
+    // =========================================================================
+    // Supabase Auth + REST Helpers
+    // =========================================================================
     function isCloudConfigured() {
       return Boolean(state.supabase && state.supabase.url && state.supabase.key);
     }
 
-    async function sbFetch(path, options = {}) {
+    function isSignedIn() {
+      return Boolean(state.auth && state.auth.accessToken && state.auth.userId);
+    }
+
+    function updateAuthUI() {
+      const badge = document.getElementById('user-email-badge');
+      const signInBtn = document.getElementById('open-auth-btn');
+      const signOutBtn = document.getElementById('sign-out-btn');
+      if (isSignedIn()) {
+        badge.textContent = state.auth.email;
+        badge.classList.remove('hidden');
+        signInBtn.classList.add('hidden');
+        signOutBtn.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+        signInBtn.classList.remove('hidden');
+        signOutBtn.classList.add('hidden');
+      }
+    }
+
+    async function sbAuthRequest(endpoint, body) {
+      if (!isCloudConfigured()) throw new Error('Connect Supabase in Cloud Settings first.');
+      const baseUrl = state.supabase.url.replace(/\/+$/, '');
+      const res = await fetch(`${baseUrl}/auth/v1/${endpoint}`, {
+        method: 'POST',
+        headers: {
+          'apikey': state.supabase.key,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error_description || data.msg || data.message || `Auth HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    async function refreshAuthSession() {
+      if (!isCloudConfigured() || !state.auth.refreshToken) return false;
+      try {
+        const data = await sbAuthRequest('token?grant_type=refresh_token', {
+          refresh_token: state.auth.refreshToken
+        });
+        state.auth = {
+          accessToken: data.access_token,
+          refreshToken: data.refresh_token,
+          email: data.user?.email || state.auth.email,
+          userId: data.user?.id || state.auth.userId
+        };
+        saveLocal();
+        updateAuthUI();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function sbFetch(path, options = {}, retried = false) {
       if (!isCloudConfigured()) throw new Error('Supabase not configured');
       const baseUrl = state.supabase.url.replace(/\/+$/, '');
+      const bearer = isSignedIn() ? state.auth.accessToken : state.supabase.key;
       const res = await fetch(`${baseUrl}/rest/v1/${path}`, {
         ...options,
         headers: {
           'apikey': state.supabase.key,
-          'Authorization': `Bearer ${state.supabase.key}`,
+          'Authorization': `Bearer ${bearer}`,
           'Content-Type': 'application/json',
           'Prefer': 'return=representation',
           ...(options.headers || {})
         }
       });
+      if (res.status === 401 && !retried && state.auth.refreshToken) {
+        const ok = await refreshAuthSession();
+        if (ok) return sbFetch(path, options, true);
+      }
       if (!res.ok) {
         const errText = await res.text();
         throw new Error(errText || `HTTP ${res.status}`);
@@ -637,8 +766,20 @@
           sbFetch('test_attempts?select=*&order=created_at.desc&limit=100'),
           sbFetch('error_logs?select=*&order=created_at.desc&limit=1000')
         ]);
-        if (Array.isArray(questions) && questions.length > 0) state.questions = questions;
-        if (Array.isArray(attempts)) state.attempts = attempts;
+        if (Array.isArray(questions)) state.questions = questions;
+        if (Array.isArray(attempts)) {
+          state.attempts = attempts;
+          attempts.forEach(a => {
+            if (Array.isArray(a.review_items) && a.review_items.length > 0) {
+              state.attemptReviews[a.id] = a.review_items;
+              a.review_items.forEach(it => {
+                if (it.question_id && !state.attemptedIds.includes(it.question_id)) {
+                  state.attemptedIds.push(it.question_id);
+                }
+              });
+            }
+          });
+        }
         if (Array.isArray(errorLogs)) {
           state.errorLogs = errorLogs;
           const errIds = errorLogs.map(e => e.question_id).filter(Boolean);
@@ -659,7 +800,7 @@
       const label = document.getElementById('sync-status-text');
       if (connected) {
         dot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-500';
-        label.textContent = 'Supabase Cloud Connected';
+        label.textContent = isSignedIn() ? 'Cloud Synced (Personal)' : 'Supabase Cloud Connected';
       } else if (hasError) {
         dot.className = 'inline-block w-2 h-2 rounded-full bg-rose-500';
         label.textContent = 'Cloud Sync Error (Using Local)';
@@ -941,6 +1082,7 @@
         skipped,
         net_score: netScore,
         duration_seconds: activeQuiz.seconds,
+        review_items: reviewItems,
         created_at: new Date().toISOString()
       };
 
@@ -954,18 +1096,20 @@
 
       if (isCloudConfigured()) {
         try {
+          const payload = {
+            subject: attemptRecord.subject,
+            total_questions: attemptRecord.total_questions,
+            attempted: attemptRecord.attempted,
+            correct: attemptRecord.correct,
+            wrong: attemptRecord.wrong,
+            skipped: attemptRecord.skipped,
+            net_score: attemptRecord.net_score,
+            duration_seconds: attemptRecord.duration_seconds,
+            review_items: reviewItems
+          };
           const inserted = await sbFetch('test_attempts', {
             method: 'POST',
-            body: JSON.stringify({
-              subject: attemptRecord.subject,
-              total_questions: attemptRecord.total_questions,
-              attempted: attemptRecord.attempted,
-              correct: attemptRecord.correct,
-              wrong: attemptRecord.wrong,
-              skipped: attemptRecord.skipped,
-              net_score: attemptRecord.net_score,
-              duration_seconds: attemptRecord.duration_seconds
-            })
+            body: JSON.stringify(payload)
           });
           if (inserted && inserted[0] && inserted[0].id) {
             state.attemptReviews[inserted[0].id] = reviewItems;
@@ -1026,9 +1170,6 @@
       refreshAllUI();
     }
 
-    // =========================================================================
-    // Attempt Analysis Modal (Click any Recent Test Attempt)
-    // =========================================================================
     function openAttemptAnalysis(attempt) {
       activeAttemptModal = { attempt, filter: 'ALL' };
       document.getElementById('attempt-modal-title').textContent = `${attempt.subject} — Test Analysis`;
@@ -1059,9 +1200,9 @@
       });
 
       const listEl = document.getElementById('attempt-modal-list');
-      const items = state.attemptReviews[attempt.id];
+      const items = (attempt.review_items && attempt.review_items.length ? attempt.review_items : state.attemptReviews[attempt.id]) || [];
 
-      if (!items || !items.length) {
+      if (!items.length) {
         listEl.innerHTML = `
           <div class="p-6 rounded-lg bg-slate-50 border border-slate-200 text-center text-sm text-slate-600 space-y-1">
             <p class="font-semibold text-slate-800">Detailed question breakdown wasn't recorded for this older test.</p>
@@ -1317,6 +1458,15 @@
       renderErrorLogs();
       renderAnalytics();
       renderQuestionBank();
+      updateAuthUI();
+    }
+
+    function openAuthModal(mode = 'signin') {
+      authMode = mode;
+      document.getElementById('auth-modal-title').textContent = mode === 'signin' ? 'Sign In to Your Account' : 'Create New Account';
+      document.getElementById('auth-submit-btn').textContent = mode === 'signin' ? 'Sign In' : 'Sign Up';
+      document.getElementById('toggle-auth-mode-btn').textContent = mode === 'signin' ? 'New user? Create an account' : 'Already have an account? Sign In';
+      document.getElementById('auth-modal').classList.remove('hidden');
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -1331,6 +1481,60 @@
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('open-auth-btn').addEventListener('click', () => openAuthModal('signin'));
+      document.getElementById('close-auth-modal-btn').addEventListener('click', () => {
+        document.getElementById('auth-modal').classList.add('hidden');
+      });
+      document.getElementById('toggle-auth-mode-btn').addEventListener('click', () => {
+        openAuthModal(authMode === 'signin' ? 'signup' : 'signin');
+      });
+
+      document.getElementById('auth-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-password').value;
+        try {
+          const endpoint = authMode === 'signin' ? 'token?grant_type=password' : 'signup';
+          const data = await sbAuthRequest(endpoint, { email, password });
+          if (!data.access_token) {
+            showToast('Account created! Check your email to confirm, then Sign In.', 'info');
+            openAuthModal('signin');
+            return;
+          }
+          state.auth = {
+            accessToken: data.access_token,
+            refreshToken: data.refresh_token,
+            email: data.user?.email || email,
+            userId: data.user?.id || ''
+          };
+          // Clear previous user's local progress before pulling this user's cloud data
+          state.attempts = [];
+          state.errorLogs = [];
+          state.attemptedIds = [];
+          state.attemptReviews = {};
+          saveLocal();
+          document.getElementById('auth-modal').classList.add('hidden');
+          e.target.reset();
+          updateAuthUI();
+          await pullFromSupabase();
+          showToast(`Signed in as ${state.auth.email}`, 'success');
+        } catch (err) {
+          showToast(`Auth failed: ${err.message}`, 'error');
+        }
+      });
+
+      document.getElementById('sign-out-btn').addEventListener('click', () => {
+        state.auth = { accessToken: '', refreshToken: '', email: '', userId: '' };
+        state.attempts = [];
+        state.errorLogs = [];
+        state.attemptedIds = [];
+        state.attemptReviews = {};
+        saveLocal();
+        updateSyncIndicator(isCloudConfigured());
+        refreshAllUI();
+        showToast('Signed out. Personal data cleared from this browser.', 'info');
       });
 
       document.getElementById('quiz-subject').addEventListener('change', updateUnattemptedLabel);
@@ -1454,9 +1658,165 @@
         showToast('Question added!', 'success');
       });
 
+      let pendingParsedPaper = [];
+
+      async function ensurePdfJsLoaded() {
+        if (window.pdfjsLib) return window.pdfjsLib;
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+          script.onload = resolve;
+          script.onerror = () => reject(new Error('Could not load PDF reader library. Check your internet connection or upload as CSV.'));
+          document.head.appendChild(script);
+        });
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        return window.pdfjsLib;
+      }
+
+      async function extractPdfText(file) {
+        const pdfjsLib = await ensurePdfJsLoaded();
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        const pages = [];
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const content = await page.getTextContent();
+          let lastY = null;
+          let pageStr = '';
+          for (const item of content.items) {
+            const y = item.transform ? item.transform[5] : 0;
+            if (lastY !== null && Math.abs(y - lastY) > 5) pageStr += '\n';
+            else if (pageStr && !pageStr.endsWith('\n') && !pageStr.endsWith(' ')) pageStr += ' ';
+            pageStr += item.str;
+            lastY = y;
+          }
+          pages.push(pageStr);
+        }
+        return pages.join('\n');
+      }
+
+      function parseQuestionPaperText(rawText, fileName) {
+        const text = rawText.replace(/\r\n/g, '\n');
+        // Split out Answer Key / Solutions if present
+        const keyMarkers = ['OFFICIAL QUICK ANSWER KEY', 'SECTION II: QUICK ANSWER KEY', 'ANSWER KEY', 'COMPREHENSIVE SOLUTIONS'];
+        let splitAt = text.length;
+        for (const m of keyMarkers) {
+          const idx = text.toUpperCase().indexOf(m);
+          if (idx > 200 && idx < splitAt) splitAt = idx;
+        }
+        const qPart = text.slice(0, splitAt);
+        const aPart = text.slice(splitAt);
+
+        // Parse answer key
+        const ansMap = {};
+        for (const m of aPart.matchAll(/(?:^|\s)(?:Q\s*)?(\d{1,3})\s*[-.:)]\s*\[?(?:Option\s+)?([ABCD])\]?/gi)) {
+          const n = parseInt(m[1], 10);
+          if (n >= 1 && n <= 200 && !ansMap[n]) ansMap[n] = m[2].toUpperCase();
+        }
+        for (const m of aPart.matchAll(/\b(\d{1,3})\s+([ABCD])\b/g)) {
+          const n = parseInt(m[1], 10);
+          if (n >= 1 && n <= 200 && !ansMap[n]) ansMap[n] = m[2].toUpperCase();
+        }
+
+        // Parse explanations if present
+        const expMap = {};
+        const solMatches = [...aPart.matchAll(/(?:^|\n)(?:Q)?(\d{1,3})\.\s*(?:\[Option\s+[ABCD]\]|\([ABCD]\))([\s\S]*?)(?=\n(?:Q)?\d{1,3}\.\s*(?:\[Option\s+[ABCD]\]|\([ABCD]\))|$)/gi)];
+        for (const sm of solMatches) {
+          const n = parseInt(sm[1], 10);
+          const body = sm[2].replace(/^\s*Justification:\s*/i, '').replace(/\s+/g, ' ').trim();
+          if (body) expMap[n] = body;
+        }
+
+        // Parse questions: Q1. or 1.
+        const qBlocks = [...qPart.matchAll(/(?:^|\n)(?:Q\s*)?(\d{1,3})\.\s+([\s\S]*?)(?=\n(?:Q\s*)?\d{1,3}\.\s+|$)/g)];
+        const parsed = [];
+        for (const qb of qBlocks) {
+          const n = parseInt(qb[1], 10);
+          const block = qb[2].trim();
+          const optMatch = block.match(/^([\s\S]*?)\n?\(A\)\s*([\s\S]*?)\s*\(B\)\s*([\s\S]*?)\s*\(C\)\s*([\s\S]*?)\s*\(D\)\s*([\s\S]*)$/i);
+          if (!optMatch) continue;
+          const cleanLine = s => s.replace(/\s+/g, ' ').trim();
+          const stem = optMatch[1].replace(/^\([^)]+\)\s*/, '').trim();
+          if (stem.length < 10) continue;
+          parsed.push({
+            id: uuid(),
+            subject: 'Ancient Indian History',
+            topic: 'Uploaded Paper',
+            difficulty: stem.includes('Assertion (A)') || stem.includes('Consider the following') ? 'Hard' : 'Moderate',
+            question_text: stem,
+            option_a: cleanLine(optMatch[2]),
+            option_b: cleanLine(optMatch[3]),
+            option_c: cleanLine(optMatch[4]),
+            option_d: cleanLine(optMatch[5]),
+            correct_option: ansMap[n] || 'A',
+            explanation: expMap[n] || 'Imported from uploaded question paper.',
+            source: fileName.replace(/\.[^.]+$/, '')
+          });
+        }
+        return parsed;
+      }
+
+      async function saveImportedQuestions(imported) {
+        if (isCloudConfigured()) {
+          try {
+            const payload = imported.map(({ id, ...rest }) => rest);
+            const saved = await sbFetch('questions', { method: 'POST', body: JSON.stringify(payload) });
+            state.questions = [...saved, ...state.questions];
+          } catch (err) {
+            state.questions = [...imported, ...state.questions];
+            showToast(`Imported locally (Cloud error: ${err.message})`, 'error');
+          }
+        } else {
+          state.questions = [...imported, ...state.questions];
+        }
+        saveLocal();
+        refreshAllUI();
+      }
+
+      document.getElementById('paper-cancel-btn').addEventListener('click', () => {
+        pendingParsedPaper = [];
+        document.getElementById('paper-preview-box').classList.add('hidden');
+      });
+
+      document.getElementById('paper-confirm-btn').addEventListener('click', async () => {
+        if (!pendingParsedPaper.length) return;
+        const chosenSubject = document.getElementById('paper-subject-select').value;
+        const chosenSource = document.getElementById('paper-source-input').value.trim() || 'Uploaded Paper';
+        const finalBatch = pendingParsedPaper.map(q => ({ ...q, subject: chosenSubject, source: chosenSource }));
+        await saveImportedQuestions(finalBatch);
+        showToast(`Uploaded ${finalBatch.length} ${chosenSubject} questions!`, 'success');
+        pendingParsedPaper = [];
+        document.getElementById('paper-preview-box').classList.add('hidden');
+      });
+
       document.getElementById('csv-file-input').addEventListener('change', async (e) => {
         const file = e.target.files[0];
         if (!file) return;
+        const lowerName = file.name.toLowerCase();
+
+        if (lowerName.endsWith('.pdf') || lowerName.endsWith('.txt')) {
+          try {
+            showToast('Reading question paper...', 'info');
+            const rawText = lowerName.endsWith('.pdf') ? await extractPdfText(file) : await file.text();
+            const parsed = parseQuestionPaperText(rawText, file.name);
+            if (!parsed.length) {
+              showToast('Could not detect standard Q1 + (A)(B)(C)(D) format in this file.', 'error');
+              e.target.value = '';
+              return;
+            }
+            pendingParsedPaper = parsed;
+            document.getElementById('paper-preview-summary').textContent = `Parsed ${parsed.length} questions from ${file.name}`;
+            document.getElementById('paper-source-input').value = file.name.replace(/\.[^.]+$/, '');
+            const guessSub = CORE_SUBJECTS.find(s => lowerName.includes(s.toLowerCase())) || 'Ancient Indian History';
+            document.getElementById('paper-subject-select').value = guessSub;
+            document.getElementById('paper-preview-box').classList.remove('hidden');
+          } catch (err) {
+            showToast(err.message || 'Failed to read question paper.', 'error');
+          }
+          e.target.value = '';
+          return;
+        }
+
         const text = await file.text();
         const rows = parseCSV(text);
         if (rows.length < 2) {
@@ -1491,21 +1851,7 @@
           return;
         }
 
-        if (isCloudConfigured()) {
-          try {
-            const payload = imported.map(({ id, ...rest }) => rest);
-            const saved = await sbFetch('questions', { method: 'POST', body: JSON.stringify(payload) });
-            state.questions = [...saved, ...state.questions];
-          } catch (err) {
-            state.questions = [...imported, ...state.questions];
-            showToast(`Imported locally (Cloud error: ${err.message})`, 'error');
-          }
-        } else {
-          state.questions = [...imported, ...state.questions];
-        }
-
-        saveLocal();
-        refreshAllUI();
+        await saveImportedQuestions(imported);
         showToast(`Imported ${imported.length} questions!`, 'success');
         e.target.value = '';
       });
