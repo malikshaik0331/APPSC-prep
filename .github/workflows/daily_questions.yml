@@ -3,45 +3,59 @@ name: APPSC Group 2 Question Generator (25 Qs Manual)
 on:
   workflow_dispatch:
     inputs:
-      subject:
-        description: 'Pick the Subject (Notification No. 37/2026)'
+      subject_topic:
+        description: 'Pick Subject & Exact Syllabus Topic (Notification No. 37/2026)'
         required: true
-        default: 'Ancient Indian History'
+        default: 'Ancient Indian History :: Indus Valley Civilization & Vedic Age'
         type: choice
         options:
-          - 'Ancient Indian History'
-          - 'Medieval Indian History (Basic)'
-          - 'Modern Indian History'
-          - 'Indian Geography'
-          - 'AP Geography'
-          - 'Indian Society'
-          - 'Prelims Full-Length Mock'
-          - 'AP History'
-          - 'Polity'
-          - 'Indian Economy'
-          - 'AP Economy'
-          - 'Science and Technology'
-          - 'Environment and Ecology'
-      topic_unit:
-        description: 'Pick Syllabus Unit (Auto picks the next uncovered unit 1 -> 10)'
-        required: true
-        default: 'Auto (Next Uncovered Unit)'
-        type: choice
-        options:
-          - 'Auto (Next Uncovered Unit)'
-          - 'Unit 1'
-          - 'Unit 2'
-          - 'Unit 3'
-          - 'Unit 4'
-          - 'Unit 5'
-          - 'Unit 6'
-          - 'Unit 7'
-          - 'Unit 8'
-          - 'Unit 9'
-          - 'Unit 10'
-          - 'All Units (Mixed 25 Qs)'
+          - 'Ancient Indian History :: Indus Valley Civilization & Vedic Age'
+          - 'Ancient Indian History :: Emergence of Buddhism & Jainism'
+          - 'Ancient Indian History :: Mauryan Empire (Admin, Society, Art, Ashoka)'
+          - 'Ancient Indian History :: Gupta Empire (Admin, Society, Art, Literature)'
+          - 'Ancient Indian History :: Harshavardhana & His Achievements'
+          - 'Medieval Indian History (Basic) :: Chola Admin & Delhi Sultanate'
+          - 'Medieval Indian History (Basic) :: Mughal Empire'
+          - 'Medieval Indian History (Basic) :: Bhakti & Sufi Movements'
+          - 'Medieval Indian History (Basic) :: Shivaji, Marathas & Advent of Europeans'
+          - 'Modern Indian History :: 1857 Revolt & Rise/Consolidation of British Power'
+          - 'Modern Indian History :: Admin, Social, Cultural Changes & 19th-20th c. Reforms'
+          - 'Modern Indian History :: Indian National Movement (1885-1947)'
+          - 'Modern Indian History :: Post-Independence Consolidation & Reorganization'
+          - 'Indian Geography :: General & Physical (Solar System, Earth, Landforms, Atmosphere, Oceans)'
+          - 'Indian Geography :: India Physical, Climate, Drainage, Soils, Vegetation & Disasters'
+          - 'Indian Geography :: Economic Geography of India (Resources, Agri, Industries, Transport)'
+          - 'Indian Geography :: Human Geography of India (HDI, Demographics, Urbanization, Groups)'
+          - 'AP Geography :: AP Physical, Climate, Drainage, Soils, Vegetation & Disasters'
+          - 'AP Geography :: Economic Geography of AP (Resources, Agri, Industries, Transport, Trade)'
+          - 'AP Geography :: Human Geography of AP (HDI, Demographics, Urbanization, Tribes)'
+          - 'Indian Society :: Structure (Family, Marriage, Kinship, Caste, Tribe, Religion, Women)'
+          - 'Indian Society :: Social Issues (Casteism, Communalism, Women, Child Labour, Youth)'
+          - 'Indian Society :: Welfare Mechanism & Constitutional/Statutory Provisions'
+          - 'Prelims Full-Length Mock :: Mixed Static Prelims (History, Geo, Society)'
+          - 'AP History :: Unit 1 - Pre-Historic, Satavahanas, Ikshvakus, Vishnukundins, E. Chalukyas, Andhra Cholas'
+          - 'AP History :: Unit 2 - 11th to 16th c. Dynasties, Telugu Literature, Art & Architecture'
+          - 'AP History :: Unit 3 - Europeans, 1857, Socio-Cultural Awakening & Nationalist Movement (1885-1947)'
+          - 'AP History :: Unit 4 - Andhra Movement, Andhra Mahasabhas, 1953 State, Press & Library'
+          - 'AP History :: Unit 5 - Formation of AP, Visalandhra, SRC, Gentlemen Agreement (1956-2014)'
+          - 'Polity :: Unit 6 - Constitution Nature, Preamble, FRs, DPSP, FDs, Amendment & Basic Structure'
+          - 'Polity :: Unit 7 - Union & State Legislature, Executive, Judiciary, Judicial Review & Activism'
+          - 'Polity :: Unit 8 - Union-State Powers & Relations, Constitutional Bodies, NHRC, RTI, Lokpal'
+          - 'Polity :: Unit 9 - Centre-State Reforms (Rajmannar/Sarkaria/Punchchi), Parties, Elections, Anti-Defection'
+          - 'Polity :: Unit 10 - Decentralization, CDP, Balwant Rai/Ashok Mehta, 73rd & 74th Amendments'
+          - 'Indian Economy :: Unit 1 - National Income, Planning, 1991 Reforms & NITI Aayog'
+          - 'Indian Economy :: Unit 2 - Money, RBI, Banking, Inflation, Fiscal Policy, GST, Budget, BoP & FDI'
+          - 'Indian Economy :: Unit 3 - Indian Agriculture, Industry & Services Sector'
+          - 'AP Economy :: Unit 4 - AP GSDP, PCI, Revenue, Expenditure, Debts & AP Budget'
+          - 'AP Economy :: Unit 5 - AP Agriculture, Allied Sectors, Industries, MSMEs, Corridors & IT Policy'
+          - 'Science and Technology :: Unit 1 - S&T Policy, Space, DRDO/IGMDP, ICT, Cyber Security & Nuclear'
+          - 'Science and Technology :: Unit 2 - Energy Management, Biofuels, BS Norms & Renewables'
+          - 'Science and Technology :: Unit 5 - Disease Burden, Epidemics & Public Health Programmes'
+          - 'Environment and Ecology :: Unit 3 - Ecology, Ecosystem, Biodiversity, CITES & Wildlife Conservation'
+          - 'Environment and Ecology :: Unit 4 - Solid Waste, Pollution Control, Transgenics & Bioremediation'
+          - 'Environment and Ecology :: Unit 5 - Climate Change, Protocols & Sustainable Development'
       custom_topic:
-        description: 'Optional: specific sub-topic inside this subject (leave blank to use Syllabus Unit)'
+        description: 'Optional: narrow down further (leave blank to use the selected topic above)'
         required: false
         default: ''
         type: string
@@ -63,7 +77,6 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-          TARGET_SUBJECT: ${{ github.event.inputs.subject }}
-          TARGET_UNIT: ${{ github.event.inputs.topic_unit }}
+          SUBJECT_TOPIC: ${{ github.event.inputs.subject_topic }}
           CUSTOM_TOPIC: ${{ github.event.inputs.custom_topic }}
         run: python3 scripts/generate_daily_questions.py
