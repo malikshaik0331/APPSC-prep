@@ -6,17 +6,20 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 GEMINI_API_KEY = os.environ["GEMINI_API_KEY"].strip()
 SUPABASE_URL = os.environ["SUPABASE_URL"].strip().rstrip("/")
 SUPABASE_KEY = os.environ["SUPABASE_KEY"].strip()
-TARGET_SUBJECT = os.environ.get("TARGET_SUBJECT", "Auto (Calendar Schedule)").strip()
+TARGET_SUBJECT = os.environ.get("TARGET_SUBJECT", "Ancient Indian History").strip()
+TARGET_UNIT = os.environ.get("TARGET_UNIT", "Auto (Next Uncovered Unit)").strip()
+CUSTOM_TOPIC = os.environ.get("CUSTOM_TOPIC", "").strip()
 
 IST = timezone(timedelta(hours=5, minutes=30))
 PRIMARY_MODEL = "gemini-3.8-flash"
+ACTIVE_MODEL = PRIMARY_MODEL
 
-# Strictly aligned to APPSC Group-II Notification No. 37/2026 (Dated 10/11/2026), Annexure-II (Pages 42-46)
+# Strictly aligned to APPSC Group-II Notification No. 37/2026 (Annexure-II)
 # Excludes Current Affairs and Mental Ability as requested.
 SUBJECT_BATCH_TOPICS = {
     "Ancient Indian History": [
@@ -177,34 +180,23 @@ SUBJECT_BATCH_TOPICS = {
     ],
 }
 
-CALENDAR_WEEKDAY_MAP = {
-    0: "AP Geography",
-    1: "Ancient Indian History",
-    2: "Indian Geography",
-    3: "Indian Society",
-    4: "Modern Indian History",
-    5: "Prelims Full-Length Mock",
-    6: "Prelims Full-Length Mock",
+OUT_OF_SYLLABUS_EXCLUSIONS = {
+    "Ancient Indian History": "Do NOT include Stone Age/Chalcolithic trivia outside IVC, Sangam/South Indian dynasties, Post-Mauryan foreign invasions in isolation, Medieval rulers, or World History.",
+    "Medieval Indian History (Basic)": "Keep strictly at BASIC foundational level. Do NOT include obscure court chroniclers, minor Deccan sultanate battles, or deep revenue micro-trivia.",
+    "Modern Indian History": "Do NOT include World History, pre-1757 Mughal politics, or post-1960s current affairs.",
+    "Indian Geography": "Focus on General/Physical, India Physical/Economic/Human Geography. Do NOT include Current Affairs or AP-specific district trivia here.",
+    "AP Geography": "Focus strictly on Andhra Pradesh Physical, Economic, and Human Geography (26-district AP). Do NOT include Telangana-only projects/districts unless comparing shared river basins.",
+    "Indian Society": "Focus strictly on Structure, Social Issues, and Welfare Mechanisms. Do NOT include unrelated Polity articles or current affairs schemes outside social welfare.",
 }
-
-ACTIVE_MODEL = PRIMARY_MODEL
-
-
-def resolve_subject_for_today(today_ist: date) -> str:
-    if TARGET_SUBJECT in SUBJECT_BATCH_TOPICS:
-        return TARGET_SUBJECT
-    if today_ist >= date(2026, 12, 15):
-        return "Prelims Full-Length Mock"
-    return CALENDAR_WEEKDAY_MAP[today_ist.weekday()]
 
 
 def normalize_text(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
 
 
-def fetch_existing_questions(subject: str) -> list[str]:
+def fetch_existing_questions(subject: str) -> list[dict]:
     encoded = urllib.parse.quote(subject, safe="")
-    url = f"{SUPABASE_URL}/rest/v1/questions?subject=eq.{encoded}&select=question_text&order=created_at.desc&limit=200"
+    url = f"{SUPABASE_URL}/rest/v1/questions?subject=eq.{encoded}&select=question_text,topic&order=created_at.desc&limit=1000"
     req = urllib.request.Request(
         url,
         headers={
@@ -215,8 +207,7 @@ def fetch_existing_questions(subject: str) -> list[str]:
     )
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
-            rows = json.loads(resp.read().decode("utf-8"))
-            return [r["question_text"] for r in rows if r.get("question_text")]
+            return json.loads(resp.read().decode("utf-8"))
     except Exception as exc:
         print(f"Warning: could not fetch existing questions for dedup ({exc})")
         return []
@@ -230,9 +221,34 @@ def is_duplicate(candidate_text: str, seen_normalized: list[str]) -> bool:
     for prev in seen_normalized:
         if cand_head == prev[:140]:
             return True
-        if difflib.SequenceMatcher(None, cand_norm[:220], prev[:220]).ratio() >= 0.72:
+        if difflib.SequenceMatcher(None, cand_norm[:220], prev[:220]).ratio() >= 0.68:
             return True
     return False
+
+
+def pick_next_uncovered_unit(units: list[str], existing_rows: list[dict]) -> tuple[int, str]:
+    counts = [0] * len(units)
+    for row in existing_rows:
+        t_norm = normalize_text(row.get("topic", "") or "")
+        if not t_norm:
+            continue
+        best_idx = -1
+        best_score = 0.0
+        for idx, u in enumerate(units):
+            u_prefix = f"unit {idx + 1}"
+            if t_norm.startswith(u_prefix):
+                best_idx = idx
+                best_score = 1.0
+                break
+            score = difflib.SequenceMatcher(None, t_norm[:80], normalize_text(u)[:80]).ratio()
+            if score > best_score:
+                best_score = score
+                best_idx = idx
+        if best_idx >= 0 and best_score >= 0.45:
+            counts[best_idx] += 1
+    min_count = min(counts)
+    chosen_idx = counts.index(min_count)
+    return chosen_idx + 1, units[chosen_idx]
 
 
 def discover_backup_models() -> list[str]:
@@ -251,7 +267,6 @@ def discover_backup_models() -> list[str]:
         if "generateContent" in methods and name != PRIMARY_MODEL and ("flash" in name or "pro" in name):
             if "tts" not in name and "image" not in name and "audio" not in name:
                 models.append(name)
-    # Prefer full flash/pro models before lite models
     models.sort(key=lambda x: ("lite" in x, x), reverse=False)
     return models
 
@@ -262,10 +277,9 @@ def call_gemini_model(model: str, prompt: str) -> dict:
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {
             "responseMimeType": "application/json",
-            "temperature": 0.8,
+            "temperature": 0.75,
         },
     }
-
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
@@ -276,15 +290,14 @@ def call_gemini_model(model: str, prompt: str) -> dict:
         },
         method="POST",
     )
-
     with urllib.request.urlopen(req, timeout=180) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
 def fetch_questions_from_gemini(
     subject: str,
-    unit_a: str,
-    unit_b: str,
+    focus_scope: str,
+    unit_label: str,
     count: int,
     batch_num: int,
     total_batches: int,
@@ -292,34 +305,38 @@ def fetch_questions_from_gemini(
 ) -> list[dict]:
     global ACTIVE_MODEL
     basic_note = ""
-    if "Medieval" in subject or "Medieval" in unit_a or "Medieval" in unit_b:
+    if "Medieval" in subject or "Medieval" in focus_scope:
         basic_note = "- IMPORTANT: Keep Medieval Indian History questions strictly at a BASIC foundational level (major dynasties, rulers, monuments, Bhakti/Sufi basics).\n"
+
+    exclusion_note = OUT_OF_SYLLABUS_EXCLUSIONS.get(
+        subject,
+        "Stay 100% inside the official APPSC Group-II Notification No. 37/2026 syllabus for this subject. Exclude Current Affairs and Mental Ability.",
+    )
 
     forbidden_block = ""
     if forbidden_snippets:
-        sample = "\n".join(f"- {s[:100]}" for s in forbidden_snippets[-40:])
+        sample = "\n".join(f"- {s[:110]}" for s in forbidden_snippets[-60:])
         forbidden_block = f"\nDO NOT REPEAT OR PARAPHRASE ANY OF THESE ALREADY-ASKED QUESTIONS:\n{sample}\n"
 
-    prompt = f"""Generate {count} UNIQUE, Degree-standard APPSC Group-II (Notification No. 37/2026) multiple-choice questions strictly within these two official syllabus units (10 questions from Unit A, 10 questions from Unit B):
+    prompt = f"""Generate {count} UNIQUE, Degree-standard APPSC Group-II (Notification No. 37/2026) multiple-choice questions strictly focused on this exact syllabus scope:
 Subject: "{subject}"
-Unit A (10 Qs): "{unit_a}"
-Unit B (10 Qs): "{unit_b}"
+Syllabus Focus ({unit_label}): "{focus_scope}"
 
 STRICT SYLLABUS & QUALITY RULES:
-1. Stay 100% INSIDE Unit A and Unit B above. Do NOT drift into out-of-syllabus dynasties, eras, or topics.
-2. Every single one of the {count} questions MUST test a DIFFERENT concept, sub-topic, ruler, article, or fact. Never ask two questions on the same ruler, inscription, or event.
+1. Stay 100% INSIDE the Syllabus Focus above. {exclusion_note}
+2. Every single one of the {count} questions MUST test a DIFFERENT sub-concept, ruler, article, committee, landform, or fact. Never ask two questions on the same ruler, inscription, or event.
 3. At least 80% MUST be analytical/multi-statement questions:
    - "Consider the following statements: 1... 2... 3... Which of the statements given above is/are correct?"
    - "How many of the above pairs are correctly matched?"
    - "Assertion (A) and Reason (R)"
    - "Arrange the following in chronological order"
-   - "Match List-I with List-II" (use unique, non-cliche items; DO NOT repeat common textbook sets like Aihole/Hathigumpha/Junagadh/Allahabad Pillar unless specifically required).
-4. Put subtle conceptual traps in statements (e.g., swapping two rulers/committees, changing an administrative term, inverting cause-and-effect).
+   - "Match List-I with List-II" (use unique, non-cliche items; DO NOT repeat overused textbook sets like Aihole/Hathigumpha/Junagadh/Allahabad Pillar unless directly required).
+4. Include subtle conceptual traps in statements (e.g., swapping two rulers/committees, altering an administrative term, inverting cause-and-effect).
 5. Format multi-statement questions with clean \\n line breaks before each numbered statement.
 {basic_note}{forbidden_block}
 Return ONLY a valid JSON array of {count} objects with these exact keys:
 - "subject": "{subject}"
-- "topic": short specific sub-topic string
+- "topic": "{unit_label}: <short 2-4 word sub-topic>"
 - "difficulty": "Moderate" or "Hard" (use "Easy" for basic Medieval India)
 - "question_text": full question text with \\n line breaks
 - "option_a": string
@@ -366,7 +383,7 @@ Return ONLY a valid JSON array of {count} objects with these exact keys:
         cleaned.append(
             {
                 "subject": subject,
-                "topic": str(q.get("topic", subject))[:120],
+                "topic": str(q.get("topic", unit_label))[:120],
                 "difficulty": diff,
                 "question_text": str(q["question_text"]),
                 "option_a": str(q["option_a"]),
@@ -408,28 +425,48 @@ def insert_into_supabase(questions: list[dict]) -> None:
 
 def main() -> None:
     now_ist = datetime.now(IST)
-    subject = resolve_subject_for_today(now_ist.date())
+    subject = TARGET_SUBJECT if TARGET_SUBJECT in SUBJECT_BATCH_TOPICS else "Ancient Indian History"
     units = SUBJECT_BATCH_TOPICS[subject]
-    paired_batches = [(units[i], units[i + 1]) for i in range(0, len(units), 2)]
-    total_batches = len(paired_batches)
-    batch_size = 20
 
-    existing_texts = fetch_existing_questions(subject)
+    existing_rows = fetch_existing_questions(subject)
+    existing_texts = [r["question_text"] for r in existing_rows if r.get("question_text")]
     seen_normalized = [normalize_text(t) for t in existing_texts]
     forbidden_snippets = list(existing_texts)
+
+    if CUSTOM_TOPIC:
+        unit_label = "Custom Topic"
+        focus_scope = CUSTOM_TOPIC
+    elif TARGET_UNIT.startswith("Unit "):
+        unit_idx = int(TARGET_UNIT.split()[1]) - 1
+        unit_idx = max(0, min(unit_idx, len(units) - 1))
+        unit_label = f"Unit {unit_idx + 1}"
+        focus_scope = units[unit_idx]
+    elif TARGET_UNIT == "All Units (Mixed 25 Qs)":
+        unit_label = "All Units"
+        focus_scope = " | ".join(units)
+    else:
+        u_num, u_text = pick_next_uncovered_unit(units, existing_rows)
+        unit_label = f"Unit {u_num}"
+        focus_scope = u_text
+
+    # Generate 25 questions in 2 resilient batches (13 + 12)
+    batch_sizes = [13, 12]
+    total_batches = len(batch_sizes)
     total_inserted = 0
 
-    print(f"[{now_ist.isoformat()}] Generating 100 syllabus-aligned questions ({total_batches}x{batch_size}) for: {subject} (existing in DB: {len(existing_texts)})")
+    print(f"[{now_ist.isoformat()}] Generating 25 syllabus-locked questions for: {subject} -> {unit_label}")
+    print(f"Syllabus scope: {focus_scope}")
+    print(f"Existing questions checked for dedup: {len(existing_texts)}")
 
-    for idx, (unit_a, unit_b) in enumerate(paired_batches, start=1):
+    for idx, count in enumerate(batch_sizes, start=1):
         succeeded = False
         for attempt in (1, 2, 3):
             try:
                 raw_batch = fetch_questions_from_gemini(
                     subject=subject,
-                    unit_a=unit_a,
-                    unit_b=unit_b,
-                    count=batch_size,
+                    focus_scope=focus_scope,
+                    unit_label=unit_label,
+                    count=count,
                     batch_num=idx,
                     total_batches=total_batches,
                     forbidden_snippets=forbidden_snippets,
@@ -448,7 +485,7 @@ def main() -> None:
                 print(f"Batch {idx}/{total_batches}: inserted {len(unique_batch)} unique questions (total={total_inserted}).")
                 succeeded = True
                 if idx < total_batches:
-                    time.sleep(15)
+                    time.sleep(10)
                 break
             except Exception as exc:
                 print(f"Batch {idx} attempt {attempt} failed: {exc}")
@@ -457,11 +494,11 @@ def main() -> None:
                     print(f"Waiting {wait_sec}s before retry...")
                     time.sleep(wait_sec)
         if not succeeded:
-            print(f"Skipping batch {idx} after 3 attempts so remaining batches can still complete.")
+            print(f"Skipping batch {idx} after 3 attempts.")
 
     if total_inserted == 0:
         raise RuntimeError("No questions could be generated due to Gemini API outage.")
-    print(f"Successfully inserted {total_inserted} unique {subject} questions into Supabase.")
+    print(f"Done! Inserted {total_inserted} unique {subject} ({unit_label}) questions into Supabase.")
 
 
 if __name__ == "__main__":
