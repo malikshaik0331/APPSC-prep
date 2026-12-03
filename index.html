@@ -581,7 +581,7 @@
         const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('appsc_g2_prep_state_v1');
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.questions) && parsed.questions.length > 0) {
+          if (parsed && typeof parsed === 'object') {
             state = { ...state, ...parsed };
             if (!Array.isArray(state.attemptedIds)) state.attemptedIds = [];
             if (!state.attemptReviews || typeof state.attemptReviews !== 'object') state.attemptReviews = {};
@@ -1107,10 +1107,23 @@
             duration_seconds: attemptRecord.duration_seconds,
             review_items: reviewItems
           };
-          const inserted = await sbFetch('test_attempts', {
-            method: 'POST',
-            body: JSON.stringify(payload)
-          });
+          let inserted;
+          try {
+            inserted = await sbFetch('test_attempts', {
+              method: 'POST',
+              body: JSON.stringify(payload)
+            });
+          } catch (attemptErr) {
+            if (String(attemptErr.message || '').includes('review_items')) {
+              const { review_items, ...fallbackPayload } = payload;
+              inserted = await sbFetch('test_attempts', {
+                method: 'POST',
+                body: JSON.stringify(fallbackPayload)
+              });
+            } else {
+              throw attemptErr;
+            }
+          }
           if (inserted && inserted[0] && inserted[0].id) {
             state.attemptReviews[inserted[0].id] = reviewItems;
             attemptRecord.id = inserted[0].id;
