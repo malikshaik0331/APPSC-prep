@@ -266,7 +266,7 @@ def discover_backup_models() -> list[str]:
         if "generateContent" in methods and name != PRIMARY_MODEL and ("flash" in name or "pro" in name):
             if "tts" not in name and "image" not in name and "audio" not in name:
                 models.append(name)
-    models.sort(key=lambda x: ("lite" in x, x), reverse=False)
+    models.sort(key=lambda x: ("lite" in x, "pro" in x, x), reverse=False)
     return models
 
 
@@ -324,12 +324,10 @@ Syllabus Focus ({unit_label}): "{focus_scope}"
 STRICT SYLLABUS & QUALITY RULES:
 1. Stay 100% INSIDE the Syllabus Focus above. {exclusion_note}
 2. Every single one of the {count} questions MUST test a DIFFERENT sub-concept, ruler, article, committee, landform, or fact. Never ask two questions on the same ruler, inscription, or event.
-3. At least 80% MUST be analytical/multi-statement questions:
-   - "Consider the following statements: 1... 2... 3... Which of the statements given above is/are correct?"
-   - "How many of the above pairs are correctly matched?"
-   - "Assertion (A) and Reason (R)"
-   - "Arrange the following in chronological order"
-   - "Match List-I with List-II" (use unique, non-cliche items; DO NOT repeat overused textbook sets like Aihole/Hathigumpha/Junagadh/Allahabad Pillar unless directly required).
+3. Match the EXACT real APPSC Group-II Screening Test question-type mix (do NOT make everything statement-based):
+   - ~50% Crisp Direct / Conceptual / "Which one is NOT / incorrect?" MCQs (single clear question testing specific acts, officers, treaties, commissions, quotes, thinkers, rivers, soils, schemes, or case laws — just like real APPSC Prelims).
+   - ~25% Match List-I with List-II (a, b, c, d with Codes) or "Which of the pairs given above is/are correctly matched?".
+   - ~25% Multi-statement ("Consider the following statements: 1... 2... 3... Which is/are correct or incorrect?"), Chronological/Order ("Arrange in chronological/decreasing order"), or Assertion-Reason.
 4. Include subtle conceptual traps in statements (e.g., swapping two rulers/committees, altering an administrative term, inverting cause-and-effect).
 5. Format multi-statement questions with clean \\n line breaks before each numbered statement.
 {basic_note}{forbidden_block}
