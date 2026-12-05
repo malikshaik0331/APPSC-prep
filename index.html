@@ -1145,7 +1145,14 @@
                 mastered: false
               }));
             if (validCloudErrors.length > 0) {
-              await sbFetch('error_logs', { method: 'POST', body: JSON.stringify(validCloudErrors) });
+              const savedErrors = await sbFetch('error_logs', { method: 'POST', body: JSON.stringify(validCloudErrors) });
+              if (Array.isArray(savedErrors)) {
+                savedErrors.forEach(se => {
+                  const localErr = state.errorLogs.find(e => e.question_id === se.question_id && !e.mastered);
+                  if (localErr && se.id) localErr.id = se.id;
+                });
+                saveLocal();
+              }
             }
           }
         } catch (err) {
