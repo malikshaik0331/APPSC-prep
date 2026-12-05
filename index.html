@@ -1086,6 +1086,12 @@
         created_at: new Date().toISOString()
       };
 
+      const existingCloudOpenIds = new Set(
+        state.errorLogs
+          .filter(e => !e.mastered && /^[0-9a-f-]{36}$/i.test(e.id))
+          .map(e => e.question_id)
+      );
+
       state.attemptReviews[attemptId] = reviewItems;
       state.attempts.unshift(attemptRecord);
       newErrors.forEach(err => {
@@ -1130,9 +1136,8 @@
             saveLocal();
           }
           if (newErrors.length > 0) {
-            const existingOpenIds = new Set(state.errorLogs.filter(e => !e.mastered && /^[0-9a-f-]{36}$/i.test(e.id)).map(e => e.question_id));
             const validCloudErrors = newErrors
-              .filter(e => /^[0-9a-f-]{36}$/i.test(e.question_id) && !existingOpenIds.has(e.question_id))
+              .filter(e => /^[0-9a-f-]{36}$/i.test(e.question_id) && !existingCloudOpenIds.has(e.question_id))
               .map(e => ({
                 question_id: e.question_id,
                 selected_option: e.selected_option,
